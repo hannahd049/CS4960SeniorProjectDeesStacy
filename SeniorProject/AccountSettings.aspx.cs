@@ -92,7 +92,7 @@ namespace SeniorProject
                                 else
                                 {
                                     imgProfile.ImageUrl =
-                                        "~/Images/default-avatar.png";
+                                        "~/Images/default_profile_image.jpg";
                                 }
                             }
                         }

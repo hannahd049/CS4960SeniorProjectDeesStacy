@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Configuration;
 using System.Data.SqlClient;
-using System.IO;
 using System.Web;
 using System.Web.UI;
 
@@ -9,71 +8,49 @@ namespace SeniorProject
 {
     public partial class Channels : Page
     {
-        protected string ChatUsername { get; private set; } = "";
-        protected string ChatAvatarUrl { get; private set; } = "";
-        protected string ChatBannerUrl { get; private set; } = "";
-        protected string ChatMajor { get; private set; } = "";
-        protected string ChatYear { get; private set; } = "";
-        protected string ChatBio { get; private set; } = "";
-        protected string ChatStatus { get; private set; } = "";
-        protected string ChatMemberSince { get; private set; } = "";
-
+        public string ChatFirstName { get; private set; } = "";
+        public string ChatUsername { get; private set; } = "";
+        public string ChatAvatarUrl { get; private set; } = "";
+        public string ChatBannerUrl { get; private set; } = "";
+        public string ChatMajor { get; private set; } = "";
+        public string ChatYear { get; private set; } = "";
+        public string ChatBio { get; private set; } = "";
+        public string ChatStatus { get; private set; } = "";
+        public string ChatMemberSince { get; private set; } = "";
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["UserEmail"] == null)
+            if (Session["UserEmail"] == null) { Response.Redirect("LogInPage.aspx"); return; }
+            ChatAvatarUrl = ResolveUrl("~/Images/default-avatar.png");
+            using (var c = new SqlConnection(ConfigurationManager.ConnectionStrings["SeniorProjectConnection"].ConnectionString))
+            using (var cmd = new SqlCommand(@"SELECT FirstName, Username, ProfilePicture, ProfileBanner, Major, AcademicYear, Bio, Status, CreatedAt
+                FROM dbo.Users WHERE Email=@email", c))
             {
-                Response.Redirect("LogInPage.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
-            string email = Session["UserEmail"].ToString();
-            string connectionString = ConfigurationManager
-                .ConnectionStrings["SeniorProjectConnection"].ConnectionString;
-
-            using (SqlConnection connection = new SqlConnection(connectionString))
-            using (SqlCommand command = new SqlCommand(
-                "SELECT Username, ProfilePicture, ProfileBanner, Major, AcademicYear, Bio, Status, CreatedAt FROM Users WHERE Email = @Email", connection))
-            {
-                command.Parameters.AddWithValue("@Email", email);
-                connection.Open();
-
-                using (SqlDataReader reader = command.ExecuteReader())
+                cmd.Parameters.AddWithValue("@email", Session["UserEmail"].ToString());
+                c.Open();
+                using (var r = cmd.ExecuteReader())
                 {
-                    if (!reader.Read())
-                    {
-                        Response.Redirect("LogInPage.aspx", false);
-                        Context.ApplicationInstance.CompleteRequest();
-                        return;
-                    }
-
-                    ChatUsername = Convert.ToString(reader["Username"]);
-                    ChatMajor = Convert.ToString(reader["Major"]);
-                    ChatYear = Convert.ToString(reader["AcademicYear"]);
-                    ChatBio = Convert.ToString(reader["Bio"]);
-                    ChatStatus = Convert.ToString(reader["Status"]);
-                    if (reader["CreatedAt"] != DBNull.Value)
-                        ChatMemberSince = Convert.ToDateTime(reader["CreatedAt"]).ToString("MMM d, yyyy");
-                    string bannerName = Path.GetFileName(Convert.ToString(reader["ProfileBanner"]));
-                    if (!string.IsNullOrWhiteSpace(bannerName) &&
-                        File.Exists(Server.MapPath("~/Images/" + bannerName)))
-                        ChatBannerUrl = ResolveUrl("~/Images/" + bannerName);
-                    string fileName = Convert.ToString(reader["ProfilePicture"]);
-
-                    // The database stores a filename, not the image bytes.
-                    // Ignore directory components to keep images inside ~/Images/.
-                    fileName = Path.GetFileName(fileName ?? "");
-                    string imagePath = "~/Images/default-avatar.png";
-
-                    if (!string.IsNullOrWhiteSpace(fileName) &&
-                        File.Exists(Server.MapPath("~/Images/" + fileName)))
-                    {
-                        imagePath = "~/Images/" + fileName;
-                    }
-
-                    ChatAvatarUrl = ResolveUrl(imagePath);
+                    if (!r.Read()) { Response.Redirect("LogInPage.aspx"); return; }
+                    ChatUsername = V(r, "Username");
+                    ChatFirstName = V(r, "FirstName");
+                    var pic = V(r, "ProfilePicture");
+                    if (pic.Length > 0) ChatAvatarUrl = ResolveUrl("~/Images/" + System.IO.Path.GetFileName(pic));
+                    var banner = V(r, "ProfileBanner");
+                    if (banner.Length > 0) ChatBannerUrl = ResolveUrl("~/Images/" + System.IO.Path.GetFileName(banner));
+                    ChatMajor = V(r, "Major"); ChatYear = V(r, "AcademicYear");
+                    ChatBio = V(r, "Bio"); ChatStatus = V(r, "Status");
+                    if (r["CreatedAt"] != DBNull.Value) ChatMemberSince = ((DateTime)r["CreatedAt"]).ToString("MMMM d, yyyy");
                 }
             }
         }
+        protected void btnLogout_Click(object sender, EventArgs e)
+        {
+            Session.Clear();
+            Session.Abandon();
+            System.Web.Security.FormsAuthentication.SignOut();
+            Response.Redirect("LogInPage.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private static string V(SqlDataReader r, string column) { return r[column] == DBNull.Value ? "" : Convert.ToString(r[column]); }
     }
 }

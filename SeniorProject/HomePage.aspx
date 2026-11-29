@@ -1,5 +1,4 @@
-﻿
-<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="HomePage.aspx.cs" Inherits="SeniorProject.HomePage" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="HomePage.aspx.cs" Inherits="SeniorProject.HomePage" %>
 
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -564,7 +563,42 @@
                 margin-top: 35px;
             }
         }
+        .home-account-dropdown { position: relative; }
+        .home-account-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 16px);
+            min-width: 145px;
+            padding: 6px;
+            background: white;
+            border: 1px solid #f3c6d3;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(52,36,47,.12);
+            z-index: 1000;
+        }
+        .home-account-menu[hidden] { display: none; }
+        .home-logout {
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-radius: 8px;
+            padding: 12px;
+            background: white;
+            color: #9c456c;
+            font: inherit;
+            cursor: pointer;
+        }
+        .home-logout:hover { background: #fff1f7; }
     </style>
+    <script runat="server">
+        protected void HomeLogout_Click(object sender, EventArgs e)
+        {
+            Session.Clear();
+            Session.Abandon();
+            System.Web.Security.FormsAuthentication.SignOut();
+            Response.Redirect("LogInPage.aspx");
+        }
+    </script>
 </head>
 
 <body>
@@ -579,9 +613,16 @@
                 <a href="Channels.aspx" class="nav-link">Channels</a>
                 <a href="AccountSettings.aspx" class="nav-link">Settings</a>
 
-                <asp:HyperLink ID="UserGreeting" runat="server"
+                <div class="home-account-dropdown" id="homeAccountDropdown">
+                    <asp:HyperLink ID="UserGreeting" runat="server"
                     NavigateUrl="AccountSettings.aspx"
                     CssClass="nav-link account-link">My Account</asp:HyperLink>
+                    <div id="homeAccountMenu" class="home-account-menu" hidden>
+                        <asp:Button ID="HomeLogout" runat="server" Text="Logout"
+                            CssClass="home-logout" CausesValidation="false"
+                            OnClick="HomeLogout_Click" />
+                    </div>
+                </div>
             </nav>
         </header>
 
@@ -687,5 +728,31 @@
 
         </main>
     </form>
+    <script>
+        (function () {
+            var dropdown = document.getElementById('homeAccountDropdown');
+    var greeting = document.getElementById('<%= UserGreeting.ClientID %>');
+    var menu = document.getElementById('homeAccountMenu');
+    greeting.setAttribute('aria-expanded', 'false');
+    greeting.setAttribute('aria-controls', menu.id);
+    function setOpen(open) {
+        menu.hidden = !open;
+        greeting.setAttribute('aria-expanded', String(open));
+    }
+    greeting.addEventListener('click', function (event) {
+        event.preventDefault();
+        setOpen(menu.hidden);
+    });
+    document.addEventListener('click', function (event) {
+        if (!dropdown.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !menu.hidden) {
+            setOpen(false);
+            greeting.focus();
+        }
+    });
+})();
+</script>
 </body>
 </html>

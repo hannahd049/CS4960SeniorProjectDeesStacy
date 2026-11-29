@@ -844,7 +844,7 @@
                             ID="imgProfile"
                             runat="server"
                             CssClass="profile-avatar"
-                            ImageUrl="~/Images/default-avatar.png" />
+                            ImageUrl="~/Images/default_profile_image.jpg" />
 
                         <div class="avatar-copy">
                             <h3>Your photo</h3>
