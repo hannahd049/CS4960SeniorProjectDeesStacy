@@ -65,7 +65,8 @@ To maintain a trusted environment, the platform implements:
 
 - **Frontend:** HTML, CSS, JavaScript  
 - **Backend:** ASP.NET Web Forms / C#  
-- **Database:** SQL Server  
+- **Database:** SQL Server
+- **Channels:** SignalR
 - **Real‑Time Messaging:** SignalR or WebSockets  
 - **Version Control:** GitHub  
 
