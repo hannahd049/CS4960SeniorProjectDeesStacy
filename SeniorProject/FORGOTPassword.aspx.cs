@@ -26,10 +26,10 @@ namespace SeniorProject
             try
             {
                 // YOUR GMAIL ADDRESS
-                string senderEmail = "";
+                string senderEmail = "alexisstacy311@gmail.com";
 
                 // YOUR GOOGLE APP PASSWORD
-                string appPassword = "";
+                string appPassword = "evbl sutj ibdo yygh";
 
                 // Temporary reset link for testing
                 string resetLink =
