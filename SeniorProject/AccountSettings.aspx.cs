@@ -3,6 +3,7 @@ using System.Configuration;
 using System.Data.SqlClient;
 using System.IO;
 using System.Web.UI;
+using System.Web.Helpers;
 
 namespace SeniorProject
 {
@@ -243,7 +244,7 @@ namespace SeniorProject
                     }
 
                     if (changingPassword &&
-                        storedPassword != currentPassword)
+                        !Crypto.VerifyHashedPassword(storedPassword, currentPassword))
                     {
                         ShowPasswordSection = true;
 
@@ -334,7 +335,7 @@ namespace SeniorProject
                     {
                         string passwordQuery = @"
                             UPDATE Users
-                            SET Password = @Password
+                            SET PasswordHash = @Password
                             WHERE Email = @Email";
 
                         using (SqlCommand command =
@@ -342,7 +343,7 @@ namespace SeniorProject
                                 passwordQuery, connection))
                         {
                             command.Parameters.AddWithValue(
-                                "@Password", newPassword);
+                                "@Password", Crypto.HashPassword(newPassword));
 
                             command.Parameters.AddWithValue(
                                 "@Email", email);
